@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Эталон — Умная бригада</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body {
+    background-color: #000000;
+    color: #444444;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    user-select: none;
+    padding: 20px;
+  }
+  body.active-flash {
+    background-color: #ffffff !important;
+  }
+  #setup { display: flex; flex-direction: column; gap: 15px; width: 100%; max-width: 300px; }
+  input {
+    background: #111; border: 1px solid #333; color: #fff;
+    padding: 15px; font-size: 20px; border-radius: 10px; text-align: center;
+  }
+  button {
+    background: #2e7d32; color: #fff; border: none;
+    padding: 20px; font-size: 22px; font-weight: bold;
+    border-radius: 10px; cursor: pointer;
+  }
+  #status { font-size: 13px; opacity: 0.25; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <input type="text" id="keyword" value="эталон" placeholder="Позывной аппарата">
+  <button id="startBtn">В ДЕЛЕ!</button>
+</div>
+
+<div id="status" class="hidden">В работе...</div>
+
+<script>
+  const FLASH_TIME = 3000; // 3 секунды вспышки
+  const setupDiv = document.getElementById('setup');
+  const keywordInput = document.getElementById('keyword');
+  const startBtn = document.getElementById('startBtn');
+  const statusDiv = document.getElementById('status');
+
+  let targetWord = 'эталон';
+  let isFlashing = false;
+
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+    } catch (e) {}
+  }
+
+  function triggerFlash() {
+    if (isFlashing) return;
+    isFlashing = true;
+    document.body.classList.add('active-flash');
+    
+    setTimeout(() => {
+      document.body.classList.remove('active-flash');
+      isFlashing = false;
+    }, FLASH_TIME);
+  }
+
+  startBtn.addEventListener('click', () => {
+    const val = keywordInput.value.trim().toLowerCase();
+    if (!val) return alert('Впиши позывной!');
+    targetWord = val;
+
+    setupDiv.classList.add('hidden');
+    statusDiv.classList.remove('hidden');
+    keepAwake();
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      statusDiv.textContent = 'Нужен браузер Chrome';
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'ru-RU';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript.toLowerCase();
+        if (transcript.includes(targetWord)) {
+          triggerFlash();
+        }
+      }
+    };
+
+    recognition.onend = () => recognition.start();
+    recognition.start();
+  });
+</script>
+
+</body>
+</html>
+
